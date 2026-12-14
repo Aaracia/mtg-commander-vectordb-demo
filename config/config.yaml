@@ -1,0 +1,219 @@
+# Multi-Agent MTG Commander Deck Generator Configuration
+# Global configuration for all agents, database, LLM, and workflow
+
+# Global language setting (en|fr)
+language: en
+
+# Database configuration
+database:
+  host: ${DB_HOST:localhost}
+  port: ${DB_PORT:5432}
+  database: ${DB_NAME:mtg}
+  user: ${DB_USER:postgres}
+  password: ${DB_PASSWORD:postgres}
+  pool_size: 10
+  max_overflow: 20
+  schemas:
+    cards: public
+    rules: public
+  tables:
+    cards: cards
+    rules: rules
+    banlist: banlist
+  connection_pool:
+    min_connections: 2
+    max_connections: 10
+    timeout: 30
+
+# Vector store configuration (pgvector)
+vector_store:
+  embedding_dimension: 768
+  similarity_threshold: 0.7
+  max_results: 50
+
+# Ollama configuration
+ollama:
+  host: ${OLLAMA_HOST:localhost}
+  port: ${OLLAMA_PORT:11434}
+  api_key: ${OLLAMA_API_KEY:}
+  models:
+    llm: ${OLLAMA_LLM_MODEL:llama3.2:latest}
+    embedding: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text:latest}
+  chat_params:
+    temperature: 0.7
+    max_tokens: 2048
+    top_p: 0.9
+    timeout: 60
+  embedding_params:
+    timeout: 30
+
+# EDHREC integration
+edhrec:
+  base_url: https://edhrec.com
+  api_endpoint: /api/commanders
+  rate_limit: 1.0  # seconds between requests
+  timeout: 10
+  cache_ttl: 3600  # 1 hour
+  fallback_to_scraping: true
+
+# Data paths
+data:
+  cache_dir: data/cache
+  exports_dir: data/exports
+  temp_dir: data/temp
+
+# Orchestrator configuration
+orchestrator:
+  workflow_timeout: 300  # 5 minutes
+  agent_timeout: 60      # 1 minute per agent
+  retry_strategy:
+    max_retries: 3
+    backoff_factor: 2
+    retry_delay: 1
+  agent_order:
+    - commander_search
+    - synergy_search
+    - rules
+    - legality
+    - stats
+    - mana_base
+    - i18n
+  parallel_agents: []  # agents that can run in parallel
+  validation:
+    strict_mode: true
+    stop_on_error: false
+
+# Agent-specific configurations
+agents:
+  commander_search:
+    max_results: 10
+    filters:
+      budget_ranges: [50, 100, 200, 500, 1000]
+      popularity_threshold: 0.1
+    # language: en  # override global language if needed
+  
+  synergy_search:
+    vector_search:
+      top_k: 20
+      similarity_threshold: 0.75
+    edhrec_integration: true
+    package_types:
+      - ramp
+      - draw
+      - removal
+      - protection
+      - wincons
+      - utility
+    min_package_size: 3
+    max_package_size: 12
+  
+  rules:
+    vector_search:
+      top_k: 10
+      similarity_threshold: 0.8
+    context_window: 1024
+    explanation_depth: detailed  # brief|detailed|comprehensive
+  
+  legality:
+    check_singleton: true
+    check_color_identity: true
+    check_banlist: true
+    check_format_legality: true
+    strict_validation: true
+  
+  stats:
+    metrics:
+      - mana_curve
+      - cmc_distribution
+      - card_types
+      - synergy_score
+      - power_level
+    competitive_db: data/competitive_decks.json
+    benchmark_percentiles: [25, 50, 75, 90]
+  
+  mana_base:
+    calculation_method: hypergeometric  # hypergeometric|frank_karsten
+    target_consistency: 0.9  # 90% chance to have required mana
+    budget_tiers:
+      budget: 50
+      mid: 150
+      optimal: 500
+    land_types:
+      - basics
+      - duals
+      - fetches
+      - shocks
+      - checks
+      - fastlands
+      - utility
+    mana_rocks:
+      include: true
+      max_cmc: 3
+      priority: ramp_first
+  
+  i18n:
+    output_formats:
+      - json
+      - markdown
+      - txt
+    markdown_sections:
+      - commander
+      - strategy
+      - packages
+      - mana_base
+      - upgrades
+      - matchups
+    terminology_strict: true
+
+# Export configuration
+export:
+  formats:
+    - json
+    - markdown
+  json_format:
+    pretty_print: true
+    include_metadata: true
+    include_prices: false
+  markdown_format:
+    include_toc: true
+    include_stats: true
+    include_explanations: true
+
+# Logging configuration
+logging:
+  level: INFO  # DEBUG|INFO|WARNING|ERROR
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: logs/mtg_commander.log
+  max_file_size: 10MB
+  backup_count: 5
+  agent_specific: true
+
+# Orchestrator workflow configuration
+orchestrator:
+  agent_order:
+    - commander_search
+    - synergy_search
+    - rules
+    - legality
+    - stats
+    - mana_base
+    - i18n
+  parallel_agents: []
+  agent_timeout: 60
+  workflow_timeout: 300
+  retry_strategy:
+    max_retries: 3
+    backoff_factor: 2
+    retry_exceptions:
+      - TimeoutError
+      - ConnectionError
+
+# Extension hooks for future agents
+extensions:
+  enabled: true
+  agent_discovery: true
+  plugin_dir: plugins
+  future_agents:
+    - budget_optimizer
+    - metagame_analyzer
+    - sideboard_generator
