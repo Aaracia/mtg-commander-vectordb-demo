@@ -1,5 +1,8 @@
 # 🃏 MTG Commander Deck Generator
 
+> **ℹ️ About this project**
+> This is a **test / learning project** built to explore and understand how to use a **vector database** in practice — here, **PostgreSQL + pgvector** with local embeddings (Ollama). Magic: The Gathering deckbuilding is just the concrete use case used to experiment with embedding generation, similarity search, and retrieval-augmented agents. It is not a finished product.
+
 A local, multi-agent system that builds **legal 100-card Magic: The Gathering Commander (EDH) decks** from a natural-language request. It combines a **PostgreSQL + pgvector** card database, **local LLM inference via Ollama**, EDHREC popularity data, and a set of specialized agents that each handle one part of deckbuilding (commander selection, synergy search, mana base, legality, stats…).
 
 Everything runs **100% locally** — no paid API, no card data leaves your machine.
